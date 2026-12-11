@@ -2,6 +2,16 @@ function LocalStorageManager() {
   this.memory = Object.create(null);
   this.storage = null;
   try { this.storage = window.localStorage; } catch (e) {}
+  // MODIFIED (test setup only, not a design change): keep this version's saved game and
+  // best score separate from the original version when both are served from the same site.
+  if (this.storage) {
+    var real = this.storage, prefix = "modified_";
+    this.storage = {
+      getItem: function (k) { return real.getItem(prefix + k); },
+      setItem: function (k, v) { return real.setItem(prefix + k, v); },
+      removeItem: function (k) { return real.removeItem(prefix + k); }
+    };
+  }
   this.keys = ["bestScore", "bestMoves", "gameState", "hanazar_achievements",
     "hanazar_stats", "hanazar_leaderboard", "hanazar_daily", "hanazar_theme",
     "hanazar_emoji"];

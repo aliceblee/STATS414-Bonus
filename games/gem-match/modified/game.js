@@ -12,7 +12,7 @@
   const W = canvas.width, H = canvas.height, N = 8;
   const TILE = W / N;
   const COLORS = ['#ff5e7e', '#ffd166', '#80ed99', '#4cc9f0', '#c98bff', '#ff9d5e'];
-  const BEST_KEY = 'match3-best';
+  const BEST_KEY = 'match3-best-modified'; // separate best score per version
 
   let grid, score, moves, best, sel, busy;
 
@@ -35,9 +35,9 @@
 
   function newGame() {
     newBoard();
-    score = 0; moves = 20; sel = null; busy = false;
+    score = 0; moves = 30; sel = null; busy = false; // MODIFIED: 30 moves instead of 20
     best = bestKey();
-    scoreEl.textContent = '0'; movesEl.textContent = '20'; bestEl.textContent = String(best);
+    scoreEl.textContent = '0'; movesEl.textContent = '30'; bestEl.textContent = String(best);
     messageEl.textContent = 'Swap adjacent gems to match three or more.';
     draw();
   }

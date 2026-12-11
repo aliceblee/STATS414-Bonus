@@ -58,7 +58,22 @@
     cursor: pointer;
     transition: transform .16s cubic-bezier(.3,.75,.4,1), border-color .16s;
   }
-  .tube.sel { transform: translateY(-10px); border-color: rgba(255,255,255,.6); }
+  /* MODIFIED: the selected tube is made much more obvious (bigger lift, thick bright outline,
+     glow, and a pulsing arrow above it). Nothing else in the game is changed. */
+  .tube.sel {
+    transform: translateY(-26px) scale(1.06);
+    border: 4px solid #ffffff; border-top: none;
+    background: rgba(255,255,255,.14);
+    box-shadow: 0 0 18px 6px rgba(255,255,255,.55);
+    z-index: 2;
+  }
+  .tube.sel::after {
+    content: '\25BC'; position: absolute; left: 50%; top: -34px;
+    transform: translateX(-50%); color: #fff; font-size: 22px; line-height: 1;
+    text-shadow: 0 0 8px rgba(255,255,255,.9);
+    animation: selArrow .8s ease-in-out infinite alternate; pointer-events: none;
+  }
+  @keyframes selArrow { from { top: -34px; } to { top: -42px; } }
   .tube.done { border-color: rgba(120,235,160,.75); box-shadow: 0 0 0 2px rgba(120,235,160,.22); }
   .tube.nope { animation: nope .3s ease; }
   @keyframes nope { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
@@ -194,7 +209,7 @@
   var CAP = 4;                       // 每根试管容量
   var MAX_COLORS = 8;                // 颜色上限
   var COLORS = ['#e8524a', '#4a90ff', '#f5c542', '#4ecb71', '#b06cf0', '#ff8c3a', '#31c9c9', '#ff6fb5'];
-  var STORE_KEY = 'water_sort_progress_v1';
+  var STORE_KEY = 'water_sort_progress_v1_modified'; // separate save so the two versions don't share progress
 
   var panel = document.getElementById('panel');
   var tubesEl = document.getElementById('tubes');

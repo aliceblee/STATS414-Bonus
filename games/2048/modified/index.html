@@ -87,9 +87,35 @@
       </div>
     </div>
 
-    <p class="game-explanation">
-      <strong class="important">How to play:</strong> Use your <strong>arrow keys</strong> or <strong>swipe the board</strong> to move the tiles. When two tiles with the same number touch, they <strong>merge into one!</strong>
-    </p>
+    <!-- MODIFIED: the one-sentence instructions were replaced by a clearer explanation with a worked example. -->
+    <div class="game-explanation">
+      <p><strong class="important">How to play</strong></p>
+      <p><strong>Goal:</strong> combine tiles until you make a tile with the number <strong>2048</strong>.</p>
+      <ol style="margin: 8px 0 8px 20px; line-height: 1.6;">
+        <li>Press an <strong>arrow key</strong> (or <strong>swipe</strong> on a phone). <strong>Every</strong> tile slides as far as it can in that direction.</li>
+        <li>When two tiles with the <strong>same number</strong> bump into each other, they <strong>merge into one tile</strong> worth their sum, and that number is added to your score.</li>
+        <li>After every move, a new <strong>2</strong> (or sometimes a <strong>4</strong>) appears in a random empty square.</li>
+        <li>The game ends when the board is full and no two neighbouring tiles match.</li>
+      </ol>
+      <p><strong>Example:</strong> a row looks like this, and you press <strong>&larr; Left</strong>:</p>
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin: 8px 0; font-weight:bold;">
+        <span style="display:inline-flex; gap:4px; padding:4px; background:#bbada0; border-radius:4px;">
+          <span style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;background:#eee4da;color:#776e65;border-radius:3px;">2</span>
+          <span style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;background:#eee4da;color:#776e65;border-radius:3px;">2</span>
+          <span style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;background:#ede0c8;color:#776e65;border-radius:3px;">4</span>
+          <span style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;background:rgba(238,228,218,.35);border-radius:3px;"></span>
+        </span>
+        <span>&rarr;</span>
+        <span style="display:inline-flex; gap:4px; padding:4px; background:#bbada0; border-radius:4px;">
+          <span style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;background:#ede0c8;color:#776e65;border-radius:3px;">4</span>
+          <span style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;background:#ede0c8;color:#776e65;border-radius:3px;">4</span>
+          <span style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;background:rgba(238,228,218,.35);border-radius:3px;"></span>
+          <span style="width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;background:rgba(238,228,218,.35);border-radius:3px;"></span>
+        </span>
+      </div>
+      <p>The two <strong>2</strong>s merge into a <strong>4</strong> (+4 points). The old 4 does <em>not</em> merge again in the same move; press &larr; once more and the two 4s become an <strong>8</strong>.</p>
+      <p><strong>Tip:</strong> keep your biggest tile in one corner and build toward it.</p>
+    </div>
     <hr>
     <p>
     <strong class="important">Note:</strong> Brought to you by <strong>Hanazar Games</strong>. Originally created by <a href="http://gabrielecirulli.com" target="_blank" rel="noopener noreferrer">Gabriele Cirulli.</a> Based on <a href="https://itunes.apple.com/us/app/1024!/id823499224" target="_blank" rel="noopener noreferrer">1024 by Veewo Studio</a> and conceptually similar to <a href="http://asherv.com/threes/" target="_blank" rel="noopener noreferrer">Threes by Asher Vollmer.</a>
