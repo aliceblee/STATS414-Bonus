@@ -90,3 +90,44 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def plot():
+    """Bar chart of mean total score (out of 30), original vs modified, AI vs humans,
+    with SD error bars. Saved to results/scores.png for the report."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    sources = {"AI": load("ai_ratings.csv"), "Human": load("human_ratings.csv")}
+    fig, axes = plt.subplots(1, 4, figsize=(12, 3.6), sharey=True)
+    colors = {"original": "#9aa5b1", "modified": "#2b6cb0"}
+    for ax, g in zip(axes, GAMES):
+        for i, src in enumerate(sources):
+            for j, v in enumerate(["original", "modified"]):
+                vals = [r["total"] for r in sources[src] if r["game"] == g and r["version"] == v]
+                m, s = ms(vals)
+                if m is None:
+                    continue
+                x = i + (j - 0.5) * 0.38
+                ax.bar(x, m, 0.36, yerr=s, capsize=3, color=colors[v])
+                ax.text(x, m + (s or 0) + 0.4, f"{m:.1f}", ha="center", fontsize=8)
+        ax.set_xticks([0, 1], list(sources))
+        ax.set_title(g)
+        ax.set_ylim(0, 32)
+        ax.spines[["top", "right"]].set_visible(False)
+    axes[0].set_ylabel("Mean total score (out of 30)")
+    from matplotlib.patches import Patch
+    fig.legend(handles=[Patch(color=c, label=v) for v, c in colors.items()],
+               loc="upper center", ncol=2, frameon=False)
+    fig.tight_layout(rect=(0, 0, 1, 0.92))
+    out = RESULTS / "scores.png"
+    fig.savefig(out, dpi=200)
+    print(f"Wrote {out}")
+
+
+if __name__ == "__main__":
+    try:
+        plot()
+    except ImportError:
+        print("(install matplotlib to also draw results/scores.png)")

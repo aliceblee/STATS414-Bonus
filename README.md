@@ -88,7 +88,7 @@ python agent/make_human_order.py --players "Name 1" "Name 2" "Name 3" "Name 4" "
 #    then fill in the three ratings for each row of results/human_ratings.csv
 
 # 5. compare AI and human ratings
-python agent/analyze.py                # prints tables, writes results/summary.csv
+python agent/analyze.py                # prints tables, writes results/summary.csv and results/scores.png
 ```
 
 Human players use the landing page (`index.html`), where the original is labelled **A** and
