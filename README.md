@@ -116,11 +116,10 @@ python agent/analyze.py                # prints tables, writes results/summary.c
 ```
 
 Human ratings were collected with one Google Form (https://forms.gle/2LudQegathxkjS8ZA): a name
-page, then one page per game version (e.g. "Water Sort: Version A"), A before B for every game.
-Three randomly chosen players followed the form order (original first). The other three were told
-by text to play each game's Version B link first and then Version A, before rating; their names are
-recorded so the analysis knows each player's play order. Every game therefore has 3 original-first
-and 3 modified-first players. Limitation: the B-first players rated B a few minutes after playing it.
+page, then one page per game version (e.g. "Water Sort: Version A"). All seven players played every
+game in form order, original (A) first, then modified (B); the planned 3/3 order split was not
+carried out, so version and play order are confounded in the human data. The form export is
+converted with `python agent/import_human.py` (players anonymized as P1-P7).
 
 Human players use the landing page (`index.html`), where the original is labelled **A** and
 the modified version **B**. They play each version for about 3 minutes in the assigned order and
