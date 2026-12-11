@@ -72,7 +72,7 @@ features. Every prompt, reply and action is logged in `results/logs/*.jsonl`; ra
 # 1. setup (Python 3.9+)
 pip install -r agent/requirements.txt
 python -m playwright install chromium
-export OPENAI_API_KEY=sk-...            # or ANTHROPIC_API_KEY with --provider anthropic
+cp .env.example .env                   # then put your real OPENAI_API_KEY in .env (git-ignored)
 
 # 2. serve the games (in a second terminal, from the repo root)
 python3 -m http.server 8000

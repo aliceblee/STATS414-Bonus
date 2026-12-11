@@ -31,6 +31,24 @@ ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
 VIEWPORT = {"width": 1000, "height": 800}
 
+
+
+def load_dotenv(path=ROOT / ".env"):
+    """Read KEY=value lines from the repo's .env file (e.g. OPENAI_API_KEY=sk-...).
+    Variables already set in the shell win. The .env file is git-ignored."""
+    if not path.exists():
+        return
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip().removeprefix("export ").strip()
+        os.environ.setdefault(key, value.strip().strip('"').strip("'"))
+
+
+load_dotenv()
+
 GAMES = ["water-sort", "gem-match", "2048", "sokoban"]
 VERSIONS = ["original", "modified"]
 
