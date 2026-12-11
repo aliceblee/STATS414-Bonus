@@ -29,7 +29,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
-VIEWPORT = {"width": 1000, "height": 800}
+VIEWPORT = {"width": 1000, "height": 1000}
 
 
 
@@ -57,8 +57,9 @@ VERSIONS = ["original", "modified"]
 # ---------------------------------------------------------------------------
 
 PLAY_PROMPT = """You are a playtester trying out a short browser game for the first time.
-You see the game as a screenshot of a {w}x{h} pixel browser window. You control it one
-action at a time.
+You see the game as a screenshot of a {w}x{h} pixel browser window. A faint coordinate grid
+is drawn on top (lines every 50 px, labelled every 100 px) to help you aim clicks; it is not
+part of the game. You also get a list of the clickable things on the page with their ids.
 
 How to play well as a tester:
 - First work out what the game is and how it is played. If the game has instructions, a
@@ -69,11 +70,12 @@ How to play well as a tester:
 - Scroll the page if you need to see more of it.
 
 Reply with ONLY a JSON object, no other text:
-{{"observation": "<what you see and what happened after your last action>",
-  "action": <one action>}}
+{{"observation": "<what you see and what happened after your last actions>",
+  "actions": [<1 to 4 actions, done in order>]}}
 
 Possible actions:
-  {{"type": "click", "x": <int>, "y": <int>}}       click at pixel coordinates of the screenshot
+  {{"type": "click_element", "id": <int>}}         click the centre of a listed clickable element (most reliable)
+  {{"type": "click", "x": <int>, "y": <int>}}       click at pixel coordinates (use for places inside a game board/canvas)
   {{"type": "key", "key": "<key>"}}                 e.g. "ArrowLeft", "ArrowUp", "Enter", "h", "z"
   {{"type": "scroll", "dy": <int>}}                 scroll down (positive) or up (negative) by pixels
   {{"type": "wait"}}                               wait one second
@@ -165,9 +167,74 @@ def parse_json(text):
 # One trial
 # ---------------------------------------------------------------------------
 
-def do_action(page, action):
+# Lists the visible clickable things on the page (buttons, links, anything with a pointer
+# cursor or a click handler, and canvases) with their centre coordinates. Same for every game.
+ELEMENTS_JS = r"""
+() => {
+  const out = [], seen = new Set();
+  const W = window.innerWidth, H = window.innerHeight;
+  const all = document.querySelectorAll('button,a,input,select,canvas,[role=button],[onclick],[tabindex],*');
+  for (const el of all) {
+    if (seen.has(el)) continue;
+    const cs = getComputedStyle(el);
+    const tag = el.tagName.toLowerCase();
+    const clickable = ['button','a','input','select','canvas'].includes(tag) ||
+      el.getAttribute('role') === 'button' || el.hasAttribute('onclick') ||
+      (cs.cursor === 'pointer' && (!el.parentElement || getComputedStyle(el.parentElement).cursor !== 'pointer'));
+    if (!clickable || cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.right < 0 || r.top > H || r.left > W) continue;
+    const x = Math.round(r.left + r.width / 2), y = Math.round(r.top + r.height / 2);
+    const top = document.elementFromPoint(Math.min(W - 1, Math.max(0, x)), Math.min(H - 1, Math.max(0, y)));
+    if (top && !(el === top || el.contains(top) || top.contains(el))) continue;  // covered by something
+    seen.add(el);
+    const label = (el.innerText || el.value || el.getAttribute('aria-label') || el.title || el.className || '')
+      .toString().replace(/\s+/g, ' ').trim().slice(0, 40);
+    out.push({tag, label, x, y, w: Math.round(r.width), h: Math.round(r.height)});
+    if (out.length >= 50) break;
+  }
+  return out;
+}
+"""
+
+
+def list_elements(page):
+    try:
+        els = page.evaluate(ELEMENTS_JS)
+    except Exception:
+        els = []
+    for i, e in enumerate(els):
+        e["id"] = i
+    return els
+
+
+def with_grid(png_bytes):
+    """Draw a faint labelled coordinate grid on the screenshot sent to the model."""
+    from io import BytesIO
+    from PIL import Image, ImageDraw
+    img = Image.open(BytesIO(png_bytes)).convert("RGB")
+    d = ImageDraw.Draw(img, "RGBA")
+    w, h = img.size
+    for x in range(0, w, 50):
+        d.line([(x, 0), (x, h)], fill=(255, 0, 255, 90 if x % 100 == 0 else 45), width=1)
+    for y in range(0, h, 50):
+        d.line([(0, y), (w, y)], fill=(255, 0, 255, 90 if y % 100 == 0 else 45), width=1)
+    for x in range(100, w, 100):
+        for y in range(100, h, 100):
+            d.text((x + 2, y + 1), f"{x},{y}", fill=(255, 0, 255, 200))
+    out = BytesIO()
+    img.save(out, "PNG")
+    return out.getvalue()
+
+
+def do_action(page, action, elements=()):
     t = (action or {}).get("type")
-    if t == "click":
+    if t == "click_element":
+        el = next((e for e in elements if e["id"] == int(action.get("id", -1))), None)
+        if el is None:
+            raise ValueError(f"no element with id {action.get('id')}")
+        page.mouse.click(el["x"], el["y"])
+    elif t == "click":
         x = max(0, min(VIEWPORT["width"] - 1, int(action["x"])))
         y = max(0, min(VIEWPORT["height"] - 1, int(action["y"])))
         page.mouse.click(x, y)
@@ -222,6 +289,18 @@ def run_trial(args):
         browser = p.chromium.launch(headless=not args.show)
         context = browser.new_context(viewport=VIEWPORT)  # fresh profile = no saved data
         page = context.new_page()
+        blocked = []
+
+        def guard(route):
+            # Keep the tester inside the game: block navigation to any other page.
+            req = route.request
+            if req.is_navigation_request() and req.frame == page.main_frame \
+                    and not req.url.split("#")[0].split("?")[0].startswith(url):
+                blocked.append(req.url)
+                return route.abort()
+            return route.continue_()
+
+        page.route("**/*", guard)
         page.goto(url)
         page.wait_for_timeout(1500)
 
@@ -230,26 +309,38 @@ def run_trial(args):
             shot = None
             if args.save_screenshots or step == 1 or step % 10 == 0:
                 shot = keep_shot(png, f"step{step:02d}")
+            elements = list_elements(page)
+            el_text = "\n".join(f'[{e["id"]}] <{e["tag"]}> "{e["label"]}" at ({e["x"]},{e["y"]}) size {e["w"]}x{e["h"]}'
+                                for e in elements) or "(none found)"
             recent = "\n".join(f"step {i}: {n}" for i, n in notes[-12:]) or "(none yet)"
             prompt = (f"Step {step} of {args.steps}.\nYour recent notes and actions:\n{recent}\n\n"
-                      "Here is the current screenshot. Choose your next action.")
-            reply = llm.ask(system, prompt, png)
+                      f"Clickable elements now on screen:\n{el_text}\n\n"
+                      "Here is the current screenshot. Choose your next action(s).")
+            reply = llm.ask(system, prompt, with_grid(png))
             data = parse_json(reply) or {}
-            action = data.get("action") or {"type": "wait"}
+            actions = data.get("actions") or ([data["action"]] if data.get("action") else [])
+            actions = [a for a in actions if isinstance(a, dict)][:4] or [{"type": "wait"}]
+            action = actions[0] if len(actions) == 1 else {"type": "sequence", "actions": actions}
             obs = str(data.get("observation", reply))[:400]
-            notes.append((step, f"{obs} -> action {json.dumps(action)}"))
+            notes.append((step, f"{obs} -> actions {json.dumps(actions)}"))
             log({"event": "step", "step": step, "prompt": prompt, "reply": reply,
-                 "action": action, "screenshot": shot})
+                 "actions": actions, "elements": elements, "screenshot": shot})
             md(f"### Step {step}\n\n**Prompt to agent:**\n\n~~~~\n{prompt}\n~~~~\n"
                + (f"\n![screenshot](../{shot})\n" if shot else "")
                + f"\n**Agent reply:**\n\n~~~~\n{reply}\n~~~~\n")
-            print(f"  [{tag}] step {step}: {json.dumps(action)}")
-            if action.get("type") == "stop":
+            print(f"  [{tag}] step {step}: {json.dumps(actions)}")
+            if any(a.get("type") == "stop" for a in actions):
                 break
-            try:
-                do_action(page, action)
-            except Exception as e:
-                notes.append((step, f"(action failed: {e})"))
+            for a in actions:
+                try:
+                    do_action(page, a, elements)
+                except Exception as e:
+                    notes.append((step, f"(action {json.dumps(a)} failed: {e})"))
+                if blocked:
+                    notes.append((step, f"(that tried to leave the game page for {blocked[-1]}; "
+                                        "navigation was blocked and you are still in the game)"))
+                    blocked.clear()
+                    page.wait_for_timeout(300)
 
         final_png = page.screenshot()
         final_shot = keep_shot(final_png, "final")
@@ -269,7 +360,7 @@ def run_trial(args):
         "engagement": ratings.get("engagement"), "functionality": ratings.get("functionality"),
         "continue": ratings.get("continue"),
         "total": sum(int(ratings.get(k) or 0) for k in ("engagement", "functionality", "continue")),
-        "model": args.model, "steps_played": len(notes), "log_file": log_path.name,
+        "model": args.model, "steps_played": sum(1 for n in notes if " -> actions " in n[1]), "log_file": log_path.name,
         "explanation": ratings.get("explanation", ""),
     }
     out = RESULTS / "ai_ratings.csv"
@@ -292,7 +383,7 @@ def main(argv=None):
     ap.add_argument("--trial", type=int, required=True)
     ap.add_argument("--provider", choices=["openai", "anthropic"], default="openai")
     ap.add_argument("--model", default=os.environ.get("PLAYTESTER_MODEL", "gpt-4.1"))
-    ap.add_argument("--steps", type=int, default=30, help="actions per trial")
+    ap.add_argument("--steps", type=int, default=40, help="turns per trial (each turn = 1-4 actions)")
     ap.add_argument("--base-url", default="http://localhost:8000")
     ap.add_argument("--save-screenshots", action="store_true",
                     help="keep a screenshot of every step (default: step 1, every 10th, final)")

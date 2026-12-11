@@ -33,7 +33,7 @@ def main():
     ap.add_argument("--games", nargs="*", default=pt.GAMES)
     ap.add_argument("--provider", default="openai")
     ap.add_argument("--model", default=None)
-    ap.add_argument("--steps", type=int, default=30)
+    ap.add_argument("--steps", type=int, default=40)
     ap.add_argument("--base-url", default="http://localhost:8000")
     ap.add_argument("--save-screenshots", action="store_true")
     a = ap.parse_args()

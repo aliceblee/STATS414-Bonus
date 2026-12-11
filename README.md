@@ -55,8 +55,9 @@ with vision (OpenAI by default; Anthropic also supported). In each trial it:
 
 1. opens the game in a **fresh browser profile** (no saved data);
 2. starts a **new LLM conversation** (no memory of other trials or ratings);
-3. plays for up to 30 actions: each step it sees a screenshot plus its own notes from earlier
-   steps in this trial, and replies with one click / key press / scroll;
+3. plays for up to 40 turns: each turn it sees a screenshot (with a faint coordinate grid), a list of
+   clickable elements, and its own notes from earlier turns in this trial, and replies with 1-4
+   clicks / key presses / scrolls; leaving the game page is blocked;
 4. rates the game 1–10 on engagement, functionality and willingness to continue, based on its
    notes and the final screenshot.
 
@@ -73,6 +74,13 @@ Everything is logged, one set of files per trial:
 - `results/screenshots/<same name>/`: what the agent saw at step 1, every 10th step and the end
   (every step with `--save-screenshots`)
 - `results/ai_ratings.csv`: one row of scores per trial
+
+### Agent versions
+
+`results/pilot_v1/` holds a first pilot run whose agent often could not operate the games
+(missed clicks, left the page, board cut off); see its README. The main results come from the v2
+agent: clickable-element list with ids, coordinate grid overlay, navigation guard, 1000x1000
+window, up to 4 actions per turn for 40 turns.
 
 ## Reproducing the experiment
 
