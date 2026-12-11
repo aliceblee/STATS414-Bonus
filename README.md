@@ -47,3 +47,51 @@ games/<game>/LICENSE       upstream license (all MIT)
 ## Licenses
 
 All four games are MIT-licensed by their original authors; see each `games/<game>/LICENSE`.
+
+## AI playtester agent
+
+`agent/playtester.py` is a small screenshot-driven agent built on Playwright and an LLM
+with vision (OpenAI by default; Anthropic also supported). In each trial it:
+
+1. opens the game in a **fresh browser profile** (no saved data);
+2. starts a **new LLM conversation** (no memory of other trials or ratings);
+3. plays for up to 30 actions: each step it sees a screenshot plus its own notes from earlier
+   steps in this trial, and replies with one click / key press / scroll;
+4. rates the game 1–10 on engagement, functionality and willingness to continue, based on its
+   notes and the final screenshot.
+
+The agent is never told the game's name, which version it is playing, or what was changed.
+The same prompts are used for every game and version. It is told to open the help screen or
+instructions first if the game has one, and not to use auto-play / "Watch AI" / show-solution
+features. Every prompt, reply and action is logged in `results/logs/*.jsonl`; ratings go to
+`results/ai_ratings.csv`.
+
+## Reproducing the experiment
+
+```bash
+# 1. setup (Python 3.9+)
+pip install -r agent/requirements.txt
+python -m playwright install chromium
+export OPENAI_API_KEY=sk-...            # or ANTHROPIC_API_KEY with --provider anthropic
+
+# 2. serve the games (in a second terminal, from the repo root)
+python3 -m http.server 8000
+
+# 3. AI trials: 4 games x 2 versions x 5 trials = 40, in random order (seed 414).
+#    Safe to stop and re-run: finished trials are skipped.
+python agent/run_all.py --trials 5 --model gpt-4.1
+#    single trial, watching the browser:
+python agent/playtester.py --game sokoban --version modified --trial 1 --show
+
+# 4. human play order: for each game 3 of the 6 players are randomly assigned original-first
+python agent/make_human_order.py --players "Name 1" "Name 2" "Name 3" "Name 4" "Name 5" "Name 6"
+#    then fill in the three ratings for each row of results/human_ratings.csv
+
+# 5. compare AI and human ratings
+python agent/analyze.py                # prints tables, writes results/summary.csv
+```
+
+Human players use the landing page (`index.html`), where the original is labelled **A** and
+the modified version **B**. They play each version for about 3 minutes in the assigned order and
+rate it right after playing it. For Sokoban everyone opens the help screen (H) before playing,
+in both versions, so that the modified help text is actually seen.
