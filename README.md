@@ -93,6 +93,12 @@ cp .env.example .env                   # then put your real OPENAI_API_KEY in .e
 # 2. serve the games (in a second terminal, from the repo root)
 python3 -m http.server 8000
 
+# 3a. smoke test first (4 trials, 10 turns each, writes to results/smoke/, a few cents):
+for g in water-sort gem-match 2048 sokoban; do
+  python agent/playtester.py --game $g --version original --trial 1 --steps 10 --show --out results/smoke
+done
+#    check results/smoke/logs/*.md: did it start each game and make real moves?
+
 # 3. AI trials: 4 games x 2 versions x 5 trials = 40, in random order (seed 414).
 #    Safe to stop and re-run: finished trials are skipped.
 python agent/run_all.py --trials 5 --model gpt-4.1

@@ -110,6 +110,7 @@ class LLM:
 
     def __init__(self, provider, model):
         self.provider, self.model = provider, model
+        self.tokens_in = self.tokens_out = 0  # running token count, reported per trial
         if provider == "openai":
             from openai import OpenAI
             self.client = OpenAI()  # reads OPENAI_API_KEY
@@ -135,6 +136,9 @@ class LLM:
                             ]},
                         ],
                     )
+                    if r.usage:
+                        self.tokens_in += r.usage.prompt_tokens or 0
+                        self.tokens_out += r.usage.completion_tokens or 0
                     return r.choices[0].message.content or ""
                 r = self.client.messages.create(
                     model=self.model, max_tokens=1024, system=system,
@@ -144,6 +148,8 @@ class LLM:
                         {"type": "text", "text": text},
                     ]}],
                 )
+                self.tokens_in += r.usage.input_tokens
+                self.tokens_out += r.usage.output_tokens
                 return "".join(b.text for b in r.content if b.type == "text")
             except Exception as e:  # rate limits, network hiccups
                 wait = 2 ** attempt * 3
@@ -289,18 +295,15 @@ def run_trial(args):
         browser = p.chromium.launch(headless=not args.show)
         context = browser.new_context(viewport=VIEWPORT)  # fresh profile = no saved data
         page = context.new_page()
-        blocked = []
-
-        def guard(route):
-            # Keep the tester inside the game: block navigation to any other page.
-            req = route.request
-            if req.is_navigation_request() and req.frame == page.main_frame \
-                    and not req.url.split("#")[0].split("?")[0].startswith(url):
-                blocked.append(req.url)
-                return route.abort()
-            return route.continue_()
-
-        page.route("**/*", guard)
+        # Keep the tester inside the game: links to other pages are cancelled before they
+        # navigate (so the game keeps its state), and pop-up tabs are closed.
+        context.add_init_script(
+            "document.addEventListener('click', function (e) {"
+            "  var a = e.target && e.target.closest && e.target.closest('a[href]');"
+            "  if (a && a.href.split('#')[0].split('?')[0].indexOf(%s) !== 0) {"
+            "    e.preventDefault(); e.stopPropagation(); window.__blockedNav = a.href; }"
+            "}, true);" % json.dumps(url))
+        context.on("page", lambda popup: popup.close() if popup is not page else None)
         page.goto(url)
         page.wait_for_timeout(1500)
 
@@ -336,11 +339,18 @@ def run_trial(args):
                     do_action(page, a, elements)
                 except Exception as e:
                     notes.append((step, f"(action {json.dumps(a)} failed: {e})"))
-                if blocked:
-                    notes.append((step, f"(that tried to leave the game page for {blocked[-1]}; "
-                                        "navigation was blocked and you are still in the game)"))
-                    blocked.clear()
-                    page.wait_for_timeout(300)
+                try:
+                    nav = page.evaluate("() => { var h = window.__blockedNav; window.__blockedNav = null; return h; }")
+                except Exception:
+                    nav = None
+                if nav:
+                    notes.append((step, f"(that link leads away from the game ({nav}); it was blocked "
+                                        "and you are still in the game)"))
+                if not page.url.startswith(url):  # left anyway (e.g. by script): go back
+                    notes.append((step, "(you left the game page; you were taken back and the game restarted)"))
+                    page.goto(url)
+                    page.wait_for_timeout(1500)
+                    break
 
         final_png = page.screenshot()
         final_shot = keep_shot(final_png, "final")
@@ -360,7 +370,8 @@ def run_trial(args):
         "engagement": ratings.get("engagement"), "functionality": ratings.get("functionality"),
         "continue": ratings.get("continue"),
         "total": sum(int(ratings.get(k) or 0) for k in ("engagement", "functionality", "continue")),
-        "model": args.model, "steps_played": sum(1 for n in notes if " -> actions " in n[1]), "log_file": log_path.name,
+        "model": args.model, "tokens_in": llm.tokens_in, "tokens_out": llm.tokens_out,
+        "steps_played": sum(1 for n in notes if " -> actions " in n[1]), "log_file": log_path.name,
         "explanation": ratings.get("explanation", ""),
     }
     out = RESULTS / "ai_ratings.csv"
@@ -371,7 +382,7 @@ def run_trial(args):
             w.writeheader()
         w.writerow(row)
     print(f"  [{tag}] ratings: E={row['engagement']} F={row['functionality']} "
-          f"C={row['continue']} (total {row['total']})")
+          f"C={row['continue']} (total {row['total']}); tokens in/out {llm.tokens_in}/{llm.tokens_out}")
     return row
 
 
@@ -388,7 +399,13 @@ def main(argv=None):
     ap.add_argument("--save-screenshots", action="store_true",
                     help="keep a screenshot of every step (default: step 1, every 10th, final)")
     ap.add_argument("--show", action="store_true", help="show the browser window")
-    run_trial(ap.parse_args(argv))
+    ap.add_argument("--out", default=None,
+                    help="results folder (default results/); use e.g. results/smoke for test runs")
+    args = ap.parse_args(argv)
+    if args.out:
+        global RESULTS
+        RESULTS = (ROOT / args.out) if not Path(args.out).is_absolute() else Path(args.out)
+    run_trial(args)
 
 
 if __name__ == "__main__":
