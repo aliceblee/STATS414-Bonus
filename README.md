@@ -115,6 +115,13 @@ python agent/make_human_order.py --players "Name 1" "Name 2" "Name 3" "Name 4" "
 python agent/analyze.py                # prints tables, writes results/summary.csv and results/scores.png
 ```
 
+Human ratings were collected with one Google Form (https://forms.gle/2LudQegathxkjS8ZA): a name
+page, then one page per game version (e.g. "Water Sort: Version A"), A before B for every game.
+Three randomly chosen players followed the form order (original first). The other three were told
+by text to play each game's Version B link first and then Version A, before rating; their names are
+recorded so the analysis knows each player's play order. Every game therefore has 3 original-first
+and 3 modified-first players. Limitation: the B-first players rated B a few minutes after playing it.
+
 Human players use the landing page (`index.html`), where the original is labelled **A** and
 the modified version **B**. They play each version for about 3 minutes in the assigned order and
 rate it right after playing it. For Sokoban everyone opens the help screen (H) before playing,
