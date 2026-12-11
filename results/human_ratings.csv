@@ -1,0 +1,59 @@
+player,game,version,landing_page_label,order_group,play_position,engagement,functionality,continue,game_score,comment
+P1,water-sort,original,A,original-first,1,10,10,9,21,
+P1,water-sort,modified,B,original-first,2,10,10,10,7,
+P1,gem-match,original,A,original-first,1,8,8,7,3680,
+P1,gem-match,modified,B,original-first,2,7,7,7,4640,
+P1,2048,original,A,original-first,1,8,6,7,392,
+P1,2048,modified,B,original-first,2,6,7,6,1944,
+P1,sokoban,original,A,original-first,1,10,10,9,38,
+P1,sokoban,modified,B,original-first,2,9,9,9,0,this game is fun but difficult than I thought! (lot to think ahead before moving the box)
+P2,water-sort,original,A,original-first,1,8,6,6,11,
+P2,water-sort,modified,B,original-first,2,8,10,10,7,
+P2,gem-match,original,A,original-first,1,6,5,3,1410,
+P2,gem-match,modified,B,original-first,2,5,6,3,1840,
+P2,2048,original,A,original-first,1,7,5,6,552,
+P2,2048,modified,B,original-first,2,4,6,5,388,
+P2,sokoban,original,A,original-first,1,4,7,2,Couldnt finish the first level,
+P2,sokoban,modified,B,original-first,2,6,8,1,Couldnt finish it,
+P3,water-sort,original,A,original-first,1,8,10,9,Level 5 - 25,
+P3,water-sort,modified,B,original-first,2,10,10,9,Level 5 - Score 20,
+P3,gem-match,original,A,original-first,1,7,5,4,2220,
+P3,gem-match,modified,B,original-first,2,3,4,1,3180,
+P3,2048,original,A,original-first,1,3,8,3,8604,"It definitely felt different compared to the original game. Fewer effects/sounds. No major issues, but it wasn't as engaging as the other games."
+P3,2048,modified,B,original-first,2,3,8,2,7232,"The game itself isn't engaging in general. Again, not many effects or sounds that I would expect from a game, but no major issues."
+P3,sokoban,original,A,original-first,1,10,10,7,level 7,"The game was very engaging. I used the reset/undo button a lot. When I got stuck, I liked being able to see the solutions. The effects and sound were cute, too. I liked the game but can't imagine playing the game long-term because of its difficulty."
+P3,sokoban,modified,B,original-first,2,9,10,5,7,"The game was challenging, and I was definitely invested in solving it. It did get too difficult, and although I saw the Solution, I decided to give up at level 8."
+P4,water-sort,original,A,original-first,1,9,9,9,17,Didn't know I had to click on the same tube to cancel my selection. I thought it would deselect once I messed up.
+P4,water-sort,modified,B,original-first,2,9,10,9,14,
+P4,gem-match,original,A,original-first,1,7,6,7,1430,"I didn't know which blocks were getting removed. Also I didn't know when my turn ended, so I kept trying to click and it wasn't working. Maybe a pop up would be helpful to know that the game was over."
+P4,gem-match,modified,B,original-first,2,8,8,8,1810,Still wasn't sure which blocks were getting removed and did not know when turn ended.
+P4,2048,original,A,original-first,1,8,10,8,1284,
+P4,2048,modified,B,original-first,2,8,10,8,1032,
+P4,sokoban,original,A,original-first,1,8,9,8,66,
+P4,sokoban,modified,B,original-first,2,9,10,9,68,
+P5,water-sort,original,A,original-first,1,10,10,10,8 moves,
+P5,water-sort,modified,B,original-first,2,10,10,10,9 moves,
+P5,gem-match,original,A,original-first,1,6,5,2,2450,"Hard to know if I've made the right move, as there's no visual or sound effect. When out of moves, the system doesn't give any notifications. System, overall, feels like less engaging and straightforward."
+P5,gem-match,modified,B,original-first,2,5,5,2,1540,Same comments from game A apply to game B
+P5,2048,original,A,original-first,1,6,5,4,1136,Wasn't very apparent that how my input actually work and combine blocks. Hard to trace blocks.
+P5,2048,modified,B,original-first,2,4,3,2,484,Same comments from game A. Don't recognize huge differences.
+P5,sokoban,original,A,original-first,1,5,7,2,N/A (used solutions every stage),(might be biased - bad at puzzle-like games) Would be more enjoyable and accessible if the game provided partial hints versus showing the whole solution. Might be benefitted from providing 2-3 hints so users get to embrace challenges.
+P5,sokoban,modified,B,original-first,2,4,5,2,5,Same comments from the previous one.
+P6,water-sort,original,A,original-first,1,8,9,8,10,The game itself is intuitive but there were some moves I expected to work but wasn’t able to
+P6,water-sort,modified,B,original-first,2,9,9,8,9,I like the UI of this and the nice touches like the arrows and the highlighted tube!
+P6,gem-match,original,A,original-first,1,8,6,6,1330,"I was confused at first because I didn’t understand the point structure or why the gems were moving the way they did but quickly figured it out. 
+
+I love games like this + candy crush, but because overall structure and availability of apps like candy crush - i would most likely play those first as it is slightly smoother + continuity."
+P6,gem-match,modified,B,original-first,2,8,6,6,2130,It felt like the same exact game I didn’t notice any differences. Maybe the gems looked different?
+P6,2048,original,A,original-first,1,9,10,5,3880,"Just curious as to why the AI button is there. I pressed it to see what it would do and it looks like it just is playing the game for me, which is why I didn’t see the point in continuing and gave the above answer. The game overall was very smooth and engaging"
+P6,2048,modified,B,original-first,2,9,9,5,684,Is this the same game as version A? I noticed no differences
+P6,sokoban,original,A,original-first,1,10,10,10,35,"Best game on this list. Challenging, fun brain puzzles"
+P6,sokoban,modified,B,original-first,2,10,10,10,70,Is this the same exact game? Not seeing any diffs
+P7,water-sort,original,A,original-first,1,7,10,10,6,
+P7,water-sort,modified,B,original-first,2,9,10,9,8,
+P7,gem-match,original,A,original-first,1,5,10,3,740,
+P7,gem-match,modified,B,original-first,2,6,10,4,1960,
+P7,2048,original,A,original-first,1,7,10,6,384,
+P7,2048,modified,B,original-first,2,7,10,8,1516,
+P7,sokoban,original,A,original-first,1,6,8,6,40,
+P7,sokoban,modified,B,original-first,2,8,7,6,46,
