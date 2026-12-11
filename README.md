@@ -63,8 +63,16 @@ with vision (OpenAI by default; Anthropic also supported). In each trial it:
 The agent is never told the game's name, which version it is playing, or what was changed.
 The same prompts are used for every game and version. It is told to open the help screen or
 instructions first if the game has one, and not to use auto-play / "Watch AI" / show-solution
-features. Every prompt, reply and action is logged in `results/logs/*.jsonl`; ratings go to
-`results/ai_ratings.csv`.
+features.
+
+Everything is logged, one set of files per trial:
+
+- `results/logs/<game>_<version>_trial<k>_<time>.md`: readable chat log (system prompt, every
+  prompt sent to the agent, every reply, the rating prompt and the rating with its explanation)
+- `results/logs/<game>_<version>_trial<k>_<time>.jsonl`: the same, machine-readable
+- `results/screenshots/<same name>/`: what the agent saw at step 1, every 10th step and the end
+  (every step with `--save-screenshots`)
+- `results/ai_ratings.csv`: one row of scores per trial
 
 ## Reproducing the experiment
 

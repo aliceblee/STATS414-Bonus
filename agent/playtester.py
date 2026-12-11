@@ -188,8 +188,8 @@ def run_trial(args):
     logdir.mkdir(parents=True, exist_ok=True)
     log_path = logdir / f"{tag}_{stamp}.jsonl"
     shot_dir = RESULTS / "screenshots" / f"{tag}_{stamp}"
-    if args.save_screenshots:
-        shot_dir.mkdir(parents=True, exist_ok=True)
+    shot_dir.mkdir(parents=True, exist_ok=True)
+    transcript = logdir / f"{tag}_{stamp}.md"  # human-readable chat log of the trial
 
     llm = LLM(args.provider, args.model)
     system = PLAY_PROMPT.format(w=VIEWPORT["width"], h=VIEWPORT["height"])
@@ -199,9 +199,24 @@ def run_trial(args):
         with open(log_path, "a") as f:
             f.write(json.dumps(record) + "\n")
 
+    def md(text):
+        with open(transcript, "a") as f:
+            f.write(text + "\n")
+
+    def keep_shot(png, name):
+        # Small JPEG copies so the repo stays light; every step if --save-screenshots.
+        path = shot_dir / f"{name}.jpg"
+        tmp = page.screenshot(type="jpeg", quality=55)
+        path.write_bytes(tmp)
+        return path.relative_to(RESULTS).as_posix()
+
     log({"event": "start", "game": args.game, "version": args.version, "trial": args.trial,
          "provider": args.provider, "model": args.model, "steps": args.steps, "url": url,
          "play_prompt": system, "time": stamp})
+    md(f"# AI playtest: {args.game} / {args.version} / trial {args.trial}\n\n"
+       f"Model: {args.provider} {args.model}. Started {stamp}. Fresh browser profile and new "
+       f"LLM conversation; the agent was not told the game name or version.\n\n"
+       f"## System prompt\n\n~~~~\n{system}\n~~~~\n")
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=not args.show)
@@ -212,8 +227,9 @@ def run_trial(args):
 
         for step in range(1, args.steps + 1):
             png = page.screenshot()
-            if args.save_screenshots:
-                (shot_dir / f"step{step:02d}.png").write_bytes(png)
+            shot = None
+            if args.save_screenshots or step == 1 or step % 10 == 0:
+                shot = keep_shot(png, f"step{step:02d}")
             recent = "\n".join(f"step {i}: {n}" for i, n in notes[-12:]) or "(none yet)"
             prompt = (f"Step {step} of {args.steps}.\nYour recent notes and actions:\n{recent}\n\n"
                       "Here is the current screenshot. Choose your next action.")
@@ -222,7 +238,11 @@ def run_trial(args):
             action = data.get("action") or {"type": "wait"}
             obs = str(data.get("observation", reply))[:400]
             notes.append((step, f"{obs} -> action {json.dumps(action)}"))
-            log({"event": "step", "step": step, "reply": reply, "action": action})
+            log({"event": "step", "step": step, "prompt": prompt, "reply": reply,
+                 "action": action, "screenshot": shot})
+            md(f"### Step {step}\n\n**Prompt to agent:**\n\n~~~~\n{prompt}\n~~~~\n"
+               + (f"\n![screenshot](../{shot})\n" if shot else "")
+               + f"\n**Agent reply:**\n\n~~~~\n{reply}\n~~~~\n")
             print(f"  [{tag}] step {step}: {json.dumps(action)}")
             if action.get("type") == "stop":
                 break
@@ -232,13 +252,17 @@ def run_trial(args):
                 notes.append((step, f"(action failed: {e})"))
 
         final_png = page.screenshot()
+        final_shot = keep_shot(final_png, "final")
         browser.close()
 
     notes_text = "\n".join(f"step {i}: {n}" for i, n in notes)
-    reply = llm.ask("You are a playtester writing up your ratings.",
-                    RATE_PROMPT + notes_text, final_png)
+    rate_prompt = RATE_PROMPT + notes_text
+    reply = llm.ask("You are a playtester writing up your ratings.", rate_prompt, final_png)
     ratings = parse_json(reply) or {}
-    log({"event": "rating", "reply": reply, "ratings": ratings})
+    log({"event": "rating", "prompt": rate_prompt, "reply": reply, "ratings": ratings,
+         "screenshot": final_shot})
+    md(f"## Rating\n\n![final screenshot](../{final_shot})\n\n**Prompt to agent:**\n\n~~~~\n"
+       f"{rate_prompt}\n~~~~\n\n**Agent reply:**\n\n~~~~\n{reply}\n~~~~\n")
 
     row = {
         "game": args.game, "version": args.version, "trial": args.trial,
@@ -270,7 +294,8 @@ def main(argv=None):
     ap.add_argument("--model", default=os.environ.get("PLAYTESTER_MODEL", "gpt-4.1"))
     ap.add_argument("--steps", type=int, default=30, help="actions per trial")
     ap.add_argument("--base-url", default="http://localhost:8000")
-    ap.add_argument("--save-screenshots", action="store_true")
+    ap.add_argument("--save-screenshots", action="store_true",
+                    help="keep a screenshot of every step (default: step 1, every 10th, final)")
     ap.add_argument("--show", action="store_true", help="show the browser window")
     run_trial(ap.parse_args(argv))
 
