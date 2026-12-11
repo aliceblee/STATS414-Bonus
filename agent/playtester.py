@@ -194,7 +194,10 @@ ELEMENTS_JS = r"""
     const top = document.elementFromPoint(Math.min(W - 1, Math.max(0, x)), Math.min(H - 1, Math.max(0, y)));
     if (top && !(el === top || el.contains(top) || top.contains(el))) continue;  // covered by something
     seen.add(el);
-    const label = (el.innerText || el.value || el.getAttribute('aria-label') || el.title || el.className || '')
+    // Visible text first; otherwise only the element's first class name (e.g. "tube"). Later class
+    // names are internal state such as "sel" or "nope" and would mislead the agent.
+    const cls = (typeof el.className === 'string' ? el.className : '').trim().split(/\s+/)[0] || '';
+    const label = (el.innerText || el.value || el.getAttribute('aria-label') || el.title || cls)
       .toString().replace(/\s+/g, ' ').trim().slice(0, 40);
     out.push({tag, label, x, y, w: Math.round(r.width), h: Math.round(r.height)});
     if (out.length >= 50) break;

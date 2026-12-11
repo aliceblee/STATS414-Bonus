@@ -26,6 +26,33 @@ def done_trials():
                 if r.get("engagement")}
 
 
+def supersede(games):
+    """Move the CSV rows, logs and screenshots of these games out of the main results."""
+    import shutil
+    path = pt.RESULTS / "ai_ratings.csv"
+    old = pt.RESULTS / "superseded"
+    (old / "logs").mkdir(parents=True, exist_ok=True)
+    (old / "screenshots").mkdir(parents=True, exist_ok=True)
+    with open(path) as f:
+        rows = list(csv.DictReader(f))
+    keep = [r for r in rows if r["game"] not in games]
+    gone = [r for r in rows if r["game"] in games]
+    fields = list(rows[0])
+    for target, data, mode in ((path, keep, "w"), (old / "ai_ratings.csv", gone, "a")):
+        new = mode == "w" or not target.exists()
+        with open(target, mode, newline="") as f:
+            w = csv.DictWriter(f, fieldnames=fields)
+            if new:
+                w.writeheader()
+            w.writerows(data)
+    for r in gone:
+        stem = r["log_file"].rsplit(".", 1)[0]
+        for sub, pattern in (("logs", stem + ".*"), ("screenshots", stem)):
+            for p in (pt.RESULTS / sub).glob(pattern):
+                shutil.move(str(p), str(old / sub / p.name))
+    print(f"Moved {len(gone)} earlier trials of {', '.join(games)} to {old}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--trials", type=int, default=5)
@@ -36,7 +63,11 @@ def main():
     ap.add_argument("--steps", type=int, default=40)
     ap.add_argument("--base-url", default="http://localhost:8000")
     ap.add_argument("--save-screenshots", action="store_true")
+    ap.add_argument("--replace", action="store_true",
+                    help="move existing trials of --games to results/superseded/ and run them again")
     a = ap.parse_args()
+    if a.replace:
+        supersede(a.games)
 
     jobs = [(g, v, t) for g in a.games for v in pt.VERSIONS for t in range(1, a.trials + 1)]
     random.Random(a.seed).shuffle(jobs)
