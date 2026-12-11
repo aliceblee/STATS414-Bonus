@@ -172,8 +172,9 @@
 
         <!-- MODIFIED: help instructions revised: explains what each tile looks like, states the rules
              (push only, one box at a time), gives a tip about getting stuck, and groups the controls. -->
+        <!-- TEST SETUP (same in both versions): keep the help text inside the dialog on narrow phone screens. -->
         <dialog id="help-dialog">
-            <div>
+            <div style="max-width: 100%;">
                 <h2>How to play</h2>
                 <p><strong>Goal:</strong> push every box onto a goal square. The level is solved when all boxes sit on goals.</p>
                 <p style="line-height:2.4;">

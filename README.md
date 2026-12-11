@@ -32,7 +32,9 @@ version). The modified versions therefore save under different storage keys:
 - Gem Match: `match3-best-modified`
 - 2048: all keys prefixed with `modified_`
 
-Sokoban only saves settings (sound, animation), so it was left alone.
+Sokoban only saves settings (sound, animation), so its storage was left alone. In **both** Sokoban
+versions the help dialog's box was limited to the screen width, because on phones the original help
+text ran off the right edge (one long unbreakable line). This keeps the comparison about the wording.
 Sokoban's large `puzzles/xsb` folder (raw puzzles, not used by the game) was not copied.
 
 ## Repository layout
