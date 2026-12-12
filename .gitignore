@@ -4,3 +4,6 @@ __pycache__/
 .DS_Store
 results/raw/
 report/report.html
+report/latex/*.aux
+report/latex/*.log
+report/latex/*.out

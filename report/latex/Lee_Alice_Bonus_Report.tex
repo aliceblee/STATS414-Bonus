@@ -1,0 +1,146 @@
+\documentclass[10.5pt]{article}
+\usepackage[letterpaper,margin=0.9in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx,booktabs,tabularx,array,float,caption,enumitem,amsmath,amssymb}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\captionsetup{font=small,labelfont=bf}
+\setlist{nosep,leftmargin=1.4em}
+\setlength{\parskip}{4pt}\setlength{\parindent}{0pt}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\errcap}{Error bars are $\pm1$ SD of the A$-$B difference. For humans, the SD of each player's own A$-$B difference (every player rated both versions); for the AI, $\sqrt{\mathrm{SD}_A^2+\mathrm{SD}_B^2}$ (its A and B trials were independent). Values above zero mean the original (A) was rated higher.}
+
+\title{\vspace{-1.5em}AI Agents as Playtesters: Bonus Project Report}
+\author{Alice Lee \quad STATS 414}
+\date{December 11, 2026}
+
+\begin{document}
+\maketitle
+\vspace{-1.5em}
+\noindent Code, agent logs and raw scores: \url{https://github.com/aliceblee/STATS414-Bonus} (branch \code{main}).
+Raw scores are in \code{results/ai\_ratings.csv} (AI, 40 trials) and \code{results/human\_ratings.csv} (humans, 7 players $\times$ 8 versions);
+summary statistics in \code{results/summary.csv}; reproduction steps in \code{README.md}.
+
+\section{Game modifications}
+Each game has an original version (A) and a modified version (B). Version B changes a single design element and is otherwise identical to A
+(\code{diff -r games/<game>/original games/<game>/modified}).
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+Game & Design element & Change in version B\\
+\midrule
+Water Sort & Visual feedback & The selected tube is much more obvious: it lifts 26\,px instead of 10\,px, gets a thick white outline and glow, and a pulsing $\blacktriangledown$ arrow appears above it.\\
+Gem Match & Difficulty / move budget & 30 moves instead of 20.\\
+2048 & Instructions & The one-sentence ``How to play'' text is replaced by a goal, four numbered rules and a worked example row (2\,2\,4\,\_ $\rightarrow$ 4\,4\,\_\,\_).\\
+Sokoban (Retroban) & Help instructions & The help screen is rewritten with a picture legend of the tiles (player, box, goal, box on goal, wall), the push-only and one-box-at-a-time rules, and a tip about corners.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Two test-setup changes were made so that they would not affect the comparison: the modified versions save progress under separate browser-storage keys, so the two versions do not share saved games; and in both Sokoban versions the help box was limited to the screen width so the text does not run off phone screens.
+
+\section{Experimental procedure}
+\textbf{AI agent.} I built a screenshot-driven agent (\code{agent/playtester.py}) using Playwright and OpenAI's \code{gpt-4.1} vision model. On each turn the agent sees a screenshot of a 1000$\times$1000 browser window with a faint coordinate grid, a list of clickable elements, and its own notes from earlier turns, and replies in JSON with 1--4 actions (click an element, click a point, press a key, or scroll). It plays for up to 40 turns and then rates the game from 1 to 10 on engagement, functionality (with pros and cons) and willingness to continue, with a short explanation grounded in its play. The prompts are identical for every game and version; the agent is never told the game's name, which version it is playing, or what was changed. It is instructed to read any instructions or help screen first and not to use auto-play, ``Watch AI'' or show-solution features. Each trial starts with a new browser profile and a new LLM conversation, so no memory or ratings carry over. I ran 5 trials per version (40 in total) in random order; every prompt, reply and action is logged in \code{results/logs/}. The games were modified with a different AI assistant (Claude) from the testing agent (GPT-4.1).
+
+A first pilot run (\code{results/pilot\_v1/}) was discarded because the agent often could not operate the games (missed clicks, left the page, and the Gem Match board was cut off). The agent was then improved and all 40 trials were rerun.
+
+\textbf{Human A/B test.} Seven people (not including me) completed a Google Form: a name page followed by one page per version (Water Sort A, Water Sort B, Gem Match A, \ldots, Sokoban B). Each page linked to that version on GitHub Pages and asked for the in-game score, the three 1--10 ratings and an optional comment. Players were not told which version was the original. \textbf{Deviation from the protocol:} all seven players played every game in the same order, version A (original) first and then version B (modified), instead of the required random 3/3 split of play order. Section~\ref{sec:lim} discusses the consequences.
+
+\section{Results}
+Tables~\ref{tab:human} and~\ref{tab:ai} report mean (SD) ratings on 1--10 scales; the total is out of 30.
+
+\begin{table}[H]\centering\small
+\caption{Human players ($n=7$ per version).}\label{tab:human}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Game & Version & Engagement & Functionality & Willingness & Total (/30)\\
+\midrule
+Water Sort & A (original) & 8.57 (1.13) & 9.14 (1.46) & 8.71 (1.38) & 26.43 (3.26)\\
+           & B (modified) & 9.29 (0.76) & 9.86 (0.38) & 9.29 (0.76) & 28.43 (1.40)\\
+Gem Match  & A (original) & 6.71 (1.11) & 6.43 (1.90) & 4.57 (2.07) & 17.71 (3.59)\\
+           & B (modified) & 6.00 (1.83) & 6.57 (1.99) & 4.43 (2.64) & 17.00 (5.74)\\
+2048       & A (original) & 6.86 (1.95) & 7.71 (2.36) & 5.57 (1.72) & 20.14 (4.60)\\
+           & B (modified) & 5.86 (2.27) & 7.57 (2.51) & 5.14 (2.48) & 18.57 (6.48)\\
+Sokoban    & A (original) & 7.57 (2.57) & 8.71 (1.38) & 6.29 (3.20) & 22.57 (7.00)\\
+           & B (modified) & 7.86 (2.12) & 8.43 (1.90) & 6.00 (3.56) & 22.29 (7.06)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{human_metrics.png}
+\caption{Human players' engagement, functionality and willingness ratings by game and version (mean $\pm1$ SD).}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\caption{AI agent ($n=5$ trials per version).}\label{tab:ai}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Game & Version & Engagement & Functionality & Willingness & Total (/30)\\
+\midrule
+Water Sort & A (original) & 3.80 (1.30) & 4.40 (2.79) & 2.60 (1.52) & 10.80 (5.59)\\
+           & B (modified) & 3.80 (0.84) & 4.60 (2.70) & 2.40 (0.89) & 10.80 (4.27)\\
+Gem Match  & A (original) & 3.80 (0.84) & 7.00 (0.71) & 2.80 (0.84) & 13.60 (2.07)\\
+           & B (modified) & 3.60 (1.52) & 6.60 (2.07) & 2.60 (1.52) & 12.80 (4.76)\\
+2048       & A (original) & 7.20 (0.84) & 9.60 (0.89) & 7.00 (1.22) & 23.80 (2.28)\\
+           & B (modified) & 6.80 (0.45) & 9.40 (0.55) & 6.40 (0.89) & 22.60 (1.52)\\
+Sokoban    & A (original) & 6.00 (0.71) & 7.80 (1.10) & 5.00 (0.71) & 18.80 (2.28)\\
+           & B (modified) & 5.40 (0.89) & 7.40 (1.82) & 4.60 (0.89) & 17.40 (2.88)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{ai_metrics.png}
+\caption{AI agent's engagement, functionality and willingness ratings by game and version (mean $\pm1$ SD).}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.9\linewidth]{scores.png}
+\caption{Mean total score (out of 30) by game, version and rater; error bars are $\pm1$ SD.}
+\end{figure}
+
+\textbf{Functionality pros and cons.} The functionality pros and cons that players and the agent reported are summarized game by game in Section~\ref{sec:comp}; the full comments are in the \code{comment} column of \code{results/human\_ratings.csv} and the \code{explanation} column of \code{results/ai\_ratings.csv}.
+
+\section{Human--AI comparison}\label{sec:comp}
+Differences below are version A minus version B in mean total score (out of 30); negative values mean the modified version was rated higher.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.62\linewidth]{diff_water-sort.png}
+\caption{Water Sort, A$-$B. \errcap}
+\end{figure}
+\textbf{Water Sort.} Human players preferred B ($-2.0$; 26.4 $\rightarrow$ 28.4), while the AI showed no difference (10.8 $\rightarrow$ 10.8). Players responded well to the visual enhancement; one wrote that they liked ``the nice touches like the arrows and the highlighted tube'' in B. Pain points were that there was no obvious way to deselect a tube and that some pours players expected to work were blocked by the same-colour rule. The AI result is not informative here: a bug in the agent's element list labelled tubes with the game's internal state (e.g.\ ``tube nope''), so the agent concluded tubes were locked and often gave up.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.62\linewidth]{diff_gem-match.png}
+\caption{Gem Match, A$-$B. \errcap}
+\end{figure}
+\textbf{Gem Match.} Both groups slightly preferred A (humans $+0.7$, AI $+0.8$). The AI rarely found a matching swap, so having 30 instead of 20 moves barely mattered to it, and human players also noticed little difference; several could not tell A and B apart. Players said there was no feedback when gems cleared or when moves ran out, and few effects or sounds, so the game felt flat.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.62\linewidth]{diff_2048.png}
+\caption{2048, A$-$B. \errcap}
+\end{figure}
+\textbf{2048.} Both preferred A (humans $+1.6$, AI $+1.2$), an agreement in direction, but the differences are small relative to the SDs. The new instructions sit below the board, so many players, and possibly the agent, may not have read them. Some players were unsure how tiles moved and combined and found the blocks hard to trace; there were few effects, and one player found the built-in AI button confusing. Most saw no difference between the versions.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.62\linewidth]{diff_sokoban.png}
+\caption{Sokoban, A$-$B. \errcap}
+\end{figure}
+\textbf{Sokoban.} Human ratings were almost unchanged ($+0.3$), while the AI rated A higher ($+1.4$). Both agree that the new help screen made no clear positive difference, and human ratings varied widely (SD $\approx 7$). Feedback was mixed: some players called it the most engaging game (``best game on this list''), while others found it very hard. Several got stuck or used the full solutions, and asked for partial hints instead. Most noticed no difference between A and B.
+
+\textbf{Overall.} Humans and the AI agreed on the direction of the change in three of four games, but the differences are small and noisy. Human feedback focused mostly on sensory feedback such as visuals and sound; changes to written instructions or to the move budget drew much less attention than the more visible selection highlight. How information is delivered seems to matter as much as the information itself.
+
+\section{Limitations}\label{sec:lim}
+\begin{itemize}
+\item Play order was not randomized, because of limited time and the way the Google Form was distributed: every player played A first, so learning and fatigue effects are mixed into every A$-$B difference.
+\item Small samples: 7 humans and 5 AI trials per version. The SDs are larger than most differences, so none of the differences is statistically reliable.
+\item The Water Sort AI results are not valid because of the agent's element-labelling bug, and in Gem Match the agent rarely made a successful swap.
+\item The AI plays slowly through screenshots, with no sound or animation, so it cannot judge the ``feel'' of a game the way a human does.
+\item Players were friends rather than a random sample, and sessions were short (about 3 minutes per version).
+\end{itemize}
+
+\vspace{4pt}{\small\textit{Use of AI tools: Claude (Anthropic) helped modify the games, write the agent and analysis code, and format this report; GPT-4.1 was the playtesting agent.}}
+\end{document}
